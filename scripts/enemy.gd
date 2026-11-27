@@ -462,6 +462,8 @@ func _update_attack(delta: float) -> void:
 			# 蓄力结束：收掉警戒区，出刀
 			attack_phase = "active"
 			attack_timer = 0.15
+			# 出刀音：玩家背对时也能靠听觉判断"刀来了"
+			sfx.play("swing")
 			_set_telegraph(false)
 			if weapon_arm:
 				weapon_arm.rotation.x = 0.0
