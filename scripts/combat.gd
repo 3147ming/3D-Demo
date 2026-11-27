@@ -49,9 +49,9 @@ const CHARGE_LEVELS := [0.4, 0.8, 1.2]   # 达到各段蓄力所需秒数
 const CHARGE_MAX_LEVEL := 3
 
 # ---------- 命中反馈 ----------
-const HIT_STOP_LIGHT := 2       # 轻击命中停顿帧数
-const HIT_STOP_HEAVY := 5       # 重击命中停顿帧数
-const HIT_STOP_BREAK := 8       # 架势崩坏停顿帧数
+const HIT_STOP_LIGHT := 3       # 轻击命中停顿帧数
+const HIT_STOP_HEAVY := 7       # 重击命中停顿帧数
+const HIT_STOP_BREAK := 10      # 架势崩坏停顿帧数
 const SHAKE_LIGHT := 0.08       # 轻击屏幕震动幅度
 const SHAKE_HEAVY := 0.22       # 重击屏幕震动幅度
 const SHAKE_BREAK := 0.45       # 架势崩坏震动幅度

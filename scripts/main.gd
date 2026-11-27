@@ -299,6 +299,12 @@ func on_enemy_hit(pos: Vector3, _dmg: float, _heavy: bool) -> void:
 	_trigger_hit_stop(C.HIT_STOP_LIGHT)
 	_trigger_shake(C.SHAKE_HEAVY, 0.3)
 
+## 完美闪避：短促子弹时间（内力回复由 player 处理）
+func on_perfect_dodge(pos: Vector3) -> void:
+	_trigger_slowmo(0.12, 0.35)
+	_trigger_shake(C.SHAKE_LIGHT * 0.6, 0.16)
+	_spawn_sparks(pos + Vector3(0, 1.0, 0), false)
+
 ## 攻击被格挡：金属火花 + 轻震屏 + 弹刀音
 func on_block(pos: Vector3) -> void:
 	Sfx.play("parry")

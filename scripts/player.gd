@@ -72,6 +72,8 @@ var spell_cd := {"freeze": 0.0, "blink": 0.0, "shield": 0.0}
 var transformed := false
 var transform_timer := 0.0
 var blink_invuln := 0.0
+## 完美闪避的触发锁，避免多段判定重复触发
+var perfect_dodge_cd := 0.0
 
 # 相机
 var camera_pivot: Node3D
@@ -881,6 +883,7 @@ func _physics_process(delta: float) -> void:
 	for k in spell_cd:
 		spell_cd[k] = maxf(0.0, float(spell_cd[k]) - delta)
 	blink_invuln = maxf(0.0, blink_invuln - delta)
+	perfect_dodge_cd = maxf(0.0, perfect_dodge_cd - delta)
 	if transformed:
 		transform_timer -= delta
 		if transform_timer <= 0.0:
@@ -1511,6 +1514,15 @@ func _update_parry(delta: float) -> void:
 func is_parrying() -> bool:
 	return state == State.PARRY
 
+## 完美闪避：敌人的攻击判定真正扫到身上的那一刻，正好处在闪避无敌帧里
+func _on_perfect_dodge() -> void:
+	perfect_dodge_cd = 0.45
+	chi = minf(chi + 15.0, C.PLAYER_MAX_CHI)
+	chi_changed.emit(chi, C.PLAYER_MAX_CHI)
+	var m := get_parent()
+	if m and m.has_method("on_perfect_dodge"):
+		m.call("on_perfect_dodge", global_position)
+
 # ---------------- 受击 ----------------
 func _update_hurt(delta: float) -> void:
 	velocity.x *= 0.85
@@ -1525,6 +1537,9 @@ func take_hit(dmg: float, _poi: float, from_pos: Vector3, kback: float = 6.0, at
 	if state == State.DEAD:
 		return
 	if is_invincible():
+		# 判定已经扫到身上却没受伤：如果正在闪避无敌帧，就是完美闪避
+		if state == State.DODGE and perfect_dodge_cd <= 0.0 and (C.PLAYER_DODGE_DURATION - dodge_timer) < C.PLAYER_DODGE_IFRAME:
+			_on_perfect_dodge()
 		return
 	if is_parrying():
 		# 识破成功：反打攻击者的架势
@@ -1610,20 +1625,38 @@ func revive(at: Vector3) -> void:
 	revived.emit()
 
 # ---------------- 锁定 ----------------
+func _find_nearest_enemy(max_dist: float) -> Node3D:
+	var best: Node3D = null
+	var best_dist := max_dist
+	for e in get_tree().get_nodes_in_group("enemy"):
+		var n3 := e as Node3D
+		if n3 == null or not is_instance_valid(n3):
+			continue
+		var hp_v: Variant = n3.get("hp")
+		if hp_v != null and float(hp_v) <= 0.0:
+			continue
+		var d := global_position.distance_to(n3.global_position)
+		if d < best_dist:
+			best_dist = d
+			best = n3
+	return best
+
 func _update_lock(_delta: float) -> void:
+	# 目标死亡/消失时自动续锁最近的敌人，避免打一半锁定突然断掉
+	if lock_target != null:
+		var alive := is_instance_valid(lock_target)
+		if alive:
+			var hp_v: Variant = lock_target.get("hp")
+			if hp_v != null and float(hp_v) <= 0.0:
+				alive = false
+		if not alive:
+			lock_target = _find_nearest_enemy(12.0)
 	if Input.is_action_just_pressed("lock_on"):
 		if lock_target:
 			lock_target = null
 		else:
 			# 锁定最近的敌人
-			var best: Node3D = null
-			var best_dist := 12.0
-			for e in get_tree().get_nodes_in_group("enemy"):
-				var d := global_position.distance_to(e.global_position)
-				if d < best_dist:
-					best_dist = d
-					best = e
-			lock_target = best
+			lock_target = _find_nearest_enemy(12.0)
 	if lock_target and is_instance_valid(lock_target):
 		var dir := (lock_target.global_position - global_position).normalized()
 		look_at(global_position + dir, Vector3.UP)
